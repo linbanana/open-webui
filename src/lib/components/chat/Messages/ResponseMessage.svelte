@@ -69,6 +69,7 @@
 	import FullHeightIframe from '$lib/components/common/FullHeightIframe.svelte';
 	import OutputEditView from './OutputEditView.svelte';
 	import { getOutputText, replaceOutputMessageText, type OutputItem } from './structuredOutput';
+	import { splitTurnActivity } from './turnActivity';
 	import { getChatContext } from '$lib/components/chat/context';
 
 	const { audioQueue, models } = getChatContext();
@@ -82,6 +83,7 @@
 		output?: OutputItem[];
 		contextSummary?: string;
 		files?: { type: string; url: string }[];
+		embeds?: unknown[];
 		timestamp: number;
 		role: string;
 		statusHistory?: {
@@ -229,12 +231,21 @@
 
 	$: parentMessage = history.messages[message?.parentId];
 	$: statusEntries = message?.statusHistory ?? [...(message?.status ? [message?.status] : [])];
+	$: showStatusUpdates = model?.info?.meta?.capabilities?.status_updates ?? true;
 	$: hasVisibleStatus =
-		(model?.info?.meta?.capabilities?.status_updates ?? true) &&
+		showStatusUpdates &&
 		statusEntries.length > 0 &&
 		!(statusEntries.at(-1)?.hidden ?? false);
-	$: visibleResponseContent =
-		getOutputText(message.output) || removeAllDetails(message.content ?? '');
+	$: turnActivity = $settings?.groupTurnActivity
+		? splitTurnActivity(message.output ?? [], message.done ?? false, {
+				hasExternalContent: Boolean(
+					message.files?.length || message.embeds?.length || message.error === true
+				)
+			})
+		: null;
+	$: visibleResponseContent = turnActivity
+		? getOutputText(turnActivity.answer)
+		: getOutputText(message.output) || removeAllDetails(message.content ?? '');
 	$: hasResponseContent = Boolean((message.content ?? '').trim() || message.output?.length);
 
 	let edit = false;
@@ -796,7 +807,7 @@
 			<div>
 				<div class="chat-{message.role} w-full min-w-full">
 					<div>
-						{#if model?.info?.meta?.capabilities?.status_updates ?? true}
+						{#if showStatusUpdates && !turnActivity}
 							<StatusHistory statusHistory={message?.statusHistory} />
 						{/if}
 
@@ -982,6 +993,9 @@
 									allowEmbeds={!readOnly}
 									allowToolApproval={allowToolApproval &&
 										(!message.user_id || message.user_id === $user?.id)}
+									{turnActivity}
+									statusHistory={message?.statusHistory ?? []}
+									showStatusHistory={showStatusUpdates}
 									{model}
 									onTaskClick={async (e) => {
 										console.log(e);
@@ -1023,7 +1037,7 @@
 								/>
 							{/if}
 
-							{#if !compacting && !message.done && !message.error && (hasResponseContent || !hasVisibleStatus)}
+							{#if !compacting && !message.done && !message.error && !turnActivity && (hasResponseContent || !hasVisibleStatus)}
 								<div class="text-[0.90625rem] leading-relaxed">
 									<span
 										class="inline-block w-[0.125rem] h-3.5 bg-base-400 dark:bg-base-500 ml-0.5 animate-cursor-pulse align-text-bottom"

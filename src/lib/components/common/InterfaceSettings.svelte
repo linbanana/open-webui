@@ -87,6 +87,7 @@
 	let renderMarkdownInUserMessages = true;
 	let renderMarkdownInAssistantMessages = true;
 	let expandDetails = false;
+	let groupTurnActivity = false;
 	let chatHoverPreview = true;
 	let renderMarkdownInPreviews = true;
 	let showChatTitleInTab = true;
@@ -366,6 +367,7 @@
 		renderMarkdownInUserMessages = currentSettings?.renderMarkdownInUserMessages ?? true;
 		renderMarkdownInAssistantMessages = currentSettings?.renderMarkdownInAssistantMessages ?? true;
 		expandDetails = currentSettings?.expandDetails ?? false;
+		groupTurnActivity = currentSettings?.groupTurnActivity ?? false;
 		chatHoverPreview = currentSettings?.chatHoverPreview ?? true;
 		renderMarkdownInPreviews = currentSettings?.renderMarkdownInPreviews ?? true;
 
@@ -1455,6 +1457,32 @@
 		</div>
 		<p class={settingDescriptionClass}>
 			{$i18n.t('settings.personal.interface.alwaysExpandDetails.description')}
+		</p>
+	</div>
+	<div>
+		<div class={settingRowClass}>
+			<label
+				id="group-turn-activity-label"
+				class={settingLabelClass}
+				for="group-turn-activity-label-control"
+			>
+				{$i18n.t('settings.personal.interface.groupTurnActivity.label')}
+			</label>
+
+			<div class={settingControlClass}>
+				<Switch
+					ariaLabelledbyId="group-turn-activity-label"
+					tooltip={true}
+					bind:state={groupTurnActivity}
+					inherited={isDefaultSetting('groupTurnActivity')}
+					on:change={() => {
+						saveSettings({ groupTurnActivity });
+					}}
+				/>
+			</div>
+		</div>
+		<p class={settingDescriptionClass}>
+			{$i18n.t('settings.personal.interface.groupTurnActivity.description')}
 		</p>
 	</div>
 
