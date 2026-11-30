@@ -12,6 +12,7 @@
 
 	import Markdown from './Markdown.svelte';
 	import StructuredOutputRenderer from './StructuredOutputRenderer.svelte';
+	import StatusHistory from './ResponseMessage/StatusHistory.svelte';
 	import { getOutputText } from './structuredOutput';
 	import FloatingButtons from '../ContentRenderer/FloatingButtons.svelte';
 	import { createMessagesList, replaceOutsideCode } from '$lib/utils';
@@ -96,6 +97,11 @@
 	export let responseStartedAt = null;
 	/** @type {number | null} */
 	export let responseEndedAt = null;
+	/** @type {import('./turnActivity').TurnActivitySplit | null} */
+	export let turnActivity = null;
+	/** @type {any[]} */
+	export let statusHistory = [];
+	export let showStatusHistory = true;
 
 	export let onSave = (e) => {};
 	export let onSourceClick = (e) => {};
@@ -278,33 +284,80 @@
 
 <div bind:this={contentContainerElement}>
 	{#if output?.length}
-		<StructuredOutputRenderer
-			commentToolbarId={floatingButtons ? `floating-buttons-${id}` : undefined}
-			{id}
-			{chatId}
-			{messageId}
-			{output}
-			{model}
-			{save}
-			{preview}
-			{compactPreview}
-			{done}
-			{allowEmbeds}
-			{allowToolApproval}
-			{responseStartedAt}
-			{responseEndedAt}
-			{editCodeBlock}
-			{topPadding}
-			{sourceIds}
-			renderMarkdown={$settings?.renderMarkdownInAssistantMessages ?? true}
-			{formatMessageContent}
-			{onSourceClick}
-			{onTaskClick}
-			{onToolCallResolved}
-			{onSave}
-			onUpdate={markdownUpdateHandler}
-			onPreview={previewHandler}
-		/>
+		{#if turnActivity}
+			<details class="my-1 w-full" open={!done}>
+				<summary
+					class="cursor-pointer py-1 text-[0.90625rem] text-base-500 transition hover:text-base-700 dark:hover:text-base-300"
+				>
+					{#if done}
+						{$i18n.t('Activity · {{COUNT}} steps', { COUNT: turnActivity.stepCount })}
+					{:else}
+						{$i18n.t('Working...')}
+					{/if}
+				</summary>
+				<div class="my-2">
+					{#if showStatusHistory}
+						<StatusHistory {statusHistory} />
+					{/if}
+					<StructuredOutputRenderer
+						commentToolbarId={floatingButtons ? `floating-buttons-${id}` : undefined}
+						id={`${id}-activity`}
+						{chatId}
+						{messageId}
+						output={turnActivity.activity}
+						{model}
+						{save}
+						{preview}
+						{compactPreview}
+						{done}
+						{allowEmbeds}
+						{allowToolApproval}
+						{responseStartedAt}
+						{responseEndedAt}
+						{editCodeBlock}
+						{topPadding}
+						{sourceIds}
+						renderMarkdown={$settings?.renderMarkdownInAssistantMessages ?? true}
+						{formatMessageContent}
+						{onSourceClick}
+						{onTaskClick}
+						{onToolCallResolved}
+						{onSave}
+						onUpdate={markdownUpdateHandler}
+						onPreview={previewHandler}
+					/>
+				</div>
+			</details>
+		{/if}
+		{#if !turnActivity || turnActivity.answer.length > 0}
+			<StructuredOutputRenderer
+				commentToolbarId={floatingButtons ? `floating-buttons-${id}` : undefined}
+				id={turnActivity ? `${id}-answer` : id}
+				{chatId}
+				{messageId}
+				output={turnActivity ? turnActivity.answer : output}
+				{model}
+				{save}
+				{preview}
+				{compactPreview}
+				{done}
+				{allowEmbeds}
+				{allowToolApproval}
+				responseStartedAt={turnActivity ? null : responseStartedAt}
+				responseEndedAt={turnActivity ? null : responseEndedAt}
+				{editCodeBlock}
+				{topPadding}
+				{sourceIds}
+				renderMarkdown={$settings?.renderMarkdownInAssistantMessages ?? true}
+				{formatMessageContent}
+				{onSourceClick}
+				{onTaskClick}
+				{onToolCallResolved}
+				{onSave}
+				onUpdate={markdownUpdateHandler}
+				onPreview={previewHandler}
+			/>
+		{/if}
 	{:else if $settings?.renderMarkdownInAssistantMessages ?? true}
 		<div
 			class="markdown-prose"

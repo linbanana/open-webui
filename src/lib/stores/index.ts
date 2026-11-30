@@ -341,6 +341,7 @@ type Settings = {
 	collapseCodeBlocks?: boolean;
 	expandDetails?: boolean;
 	collapseIntermediateSteps?: boolean;
+	groupTurnActivity?: boolean;
 	notificationSound?: boolean;
 	notificationSoundType?: NotificationSoundStyle;
 	notificationSoundAlways?: boolean;
