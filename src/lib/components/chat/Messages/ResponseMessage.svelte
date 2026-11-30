@@ -228,6 +228,10 @@
 		: message?.selectedModelId;
 	$: showSelectedModel = !!message?.selectedModelId && message?.strategy !== 'random';
 	$: responseTimestamp = message?.meta?.response_ended_at ?? message?.timestamp;
+	$: responseDuration =
+		typeof message?.meta?.response_ended_at === 'number' && typeof message?.timestamp === 'number'
+			? Math.max(0, Math.round(message.meta.response_ended_at - message.timestamp))
+			: null;
 
 	$: parentMessage = history.messages[message?.parentId];
 	$: statusEntries = message?.statusHistory ?? [...(message?.status ? [message?.status] : [])];
@@ -994,6 +998,7 @@
 									allowToolApproval={allowToolApproval &&
 										(!message.user_id || message.user_id === $user?.id)}
 									{turnActivity}
+									activityDuration={responseDuration}
 									statusHistory={message?.statusHistory ?? []}
 									showStatusHistory={showStatusUpdates}
 									{model}

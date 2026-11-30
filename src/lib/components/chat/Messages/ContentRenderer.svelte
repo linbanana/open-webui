@@ -13,6 +13,7 @@
 	import Markdown from './Markdown.svelte';
 	import StructuredOutputRenderer from './StructuredOutputRenderer.svelte';
 	import StatusHistory from './ResponseMessage/StatusHistory.svelte';
+	import ChevronRight from '$lib/components/icons/ChevronRight.svelte';
 	import { getOutputText } from './structuredOutput';
 	import FloatingButtons from '../ContentRenderer/FloatingButtons.svelte';
 	import { createMessagesList, replaceOutsideCode } from '$lib/utils';
@@ -95,6 +96,7 @@
 	export let allowToolApproval = false;
 	/** @type {import('./turnActivity').TurnActivitySplit | null} */
 	export let turnActivity = null;
+	export let activityDuration = null;
 	/** @type {any[]} */
 	export let statusHistory = [];
 	export let showStatusHistory = true;
@@ -280,15 +282,25 @@
 <div bind:this={contentContainerElement}>
 	{#if output?.length}
 		{#if turnActivity}
-			<details class="my-1 w-full" open={!done}>
+			<details class="group my-0.5 w-full" open={!done}>
 				<summary
-					class="cursor-pointer py-1 text-[0.90625rem] text-base-500 transition hover:text-base-700 dark:hover:text-base-300"
+					class="flex w-fit max-w-full cursor-pointer list-none items-center gap-1 py-0.5 text-[0.8125rem] text-base-500 transition hover:text-base-700 dark:hover:text-base-300 [&::-webkit-details-marker]:hidden"
 				>
 					{#if done}
-						{$i18n.t('Activity · {{COUNT}} steps', { COUNT: turnActivity.stepCount })}
+						{#if activityDuration === null}
+							{$i18n.t('Activity')}
+						{:else if activityDuration < 1}
+							{$i18n.t('Processed in less than a second')}
+						{:else}
+							{$i18n.t('Processed in {{DURATION}} sec', { DURATION: activityDuration })}
+						{/if}
 					{:else}
 						{$i18n.t('Working...')}
 					{/if}
+					<ChevronRight
+						strokeWidth="1.5"
+						className="size-2.5 shrink-0 transition-transform group-open:rotate-90"
+					/>
 				</summary>
 				<div class="my-2">
 					{#if showStatusHistory}
